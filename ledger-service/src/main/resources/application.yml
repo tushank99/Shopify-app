@@ -74,3 +74,9 @@ ledger:
     delay-ms: 2000
     multiplier: 2.0
     max-delay-ms: 30000
+  bill:
+    topic: bill.issued
+    concurrency: 3
+    retry:
+      # 3 attempts => bill.issued + bill.issued-retry-0, -retry-1 + bill.issued-dlt (pre-created, auto-create is off).
+      attempts: 3

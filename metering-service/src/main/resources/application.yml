@@ -1,0 +1,87 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: metering-service
+
+  datasource:
+    # Own schema inside the shared Postgres instance (ledger tables stay in "public").
+    url: ${METERING_DB_URL:jdbc:postgresql://localhost:5432/ledger_db?currentSchema=metering}
+    username: ${METERING_DB_USER:ledger}
+    password: ${METERING_DB_PASSWORD:ledger_pw}
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 5000
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    schemas: metering
+    default-schema: metering
+    create-schemas: true
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: ${METERING_CONSUMER_GROUP:metering-service}
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      max-poll-records: 500
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # Raw bytes: the parser decides what is valid, so a bad record can always be dead-lettered byte-for-byte.
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+    listener:
+      type: batch
+
+management:
+  server:
+    port: 8081
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
+  metrics:
+    tags:
+      application: metering-service
+
+metering:
+  topics:
+    readings: meter.readings
+    readings-dlt: meter.readings-dlt
+    bills: bill.issued
+  consumer:
+    concurrency: 3
+  # Readings stamped more than this far ahead of the wall clock are rejected (clock-skew guard).
+  max-future-skew: PT5M
+  tariff:
+    zone: Asia/Kolkata
+    # Peak = local hours [peak-start-hour, peak-end-hour). Everything else is off-peak.
+    peak-start-hour: 18
+    peak-end-hour: 22
+    peak-rate: "9.50"
+    offpeak-rate: "6.00"
+    currency: INR
+  anomaly:
+    # kWh in one 15-minute interval above which a reading is flagged as a spike.
+    spike-kwh: "6.000"
+    # Normal band around 230 V.
+    min-voltage: "207.00"
+    max-voltage: "253.00"
+  billing:
+    enabled: ${METERING_BILLING_ENABLED:true}
+    interval: PT15S
+    # A billing day (tariff-zone midnight to midnight) is billable once this long after it ended...
+    grace: PT0S
+    # ...and no reading for it has been aggregated for this long. Later readings become adjustments.
+    quiet-for: PT20S
+    lookback-days: 3

@@ -1,0 +1,108 @@
+# Image tags are overridden on upgrade: helm upgrade ... --set services.erp.image.tag=<tag>
+# Change rolloutId to force a rolling restart without changing the image.
+rolloutId: ""
+
+# Pod and database settings shared by every service.
+common:
+  # Spring's graceful shutdown lets in-flight requests finish while the pod is removed from the Service endpoints.
+  gracefulShutdown: "20s"
+  # Seconds to keep serving after SIGTERM so kube-proxy and endpoints can drop the pod first (zero-failed rollouts).
+  preStopSleepSeconds: 8
+  terminationGracePeriodSeconds: 45
+
+# Dev defaults for the in-cluster databases. Real clusters: infra.enabled=false and point the services at managed
+# instances, supplying the credentials through credentials.existingSecret.
+credentials:
+  existingSecret: ""
+  mysqlUser: erp
+  mysqlPassword: erp_pw
+  mysqlRootPassword: erp_root_pw
+  postgresUser: ledger
+  postgresPassword: ledger_pw
+
+infra:
+  enabled: true
+  mysql:
+    image: mysql:8.4
+  postgres:
+    image: postgres:16-alpine
+  kafka:
+    image: apache/kafka:3.8.0
+  # Topics the services expect (auto-create is off, as in docker-compose.infra.yml).
+  topics:
+    - order.placed
+    - order.placed-retry-0
+    - order.placed-retry-1
+    - order.placed-retry-2
+    - order.placed-retry-3
+    - order.placed-retry-4
+    - order.placed-dlt
+    - bill.issued
+    - bill.issued-retry-0
+    - bill.issued-retry-1
+    - bill.issued-dlt
+    - meter.readings
+    - meter.readings-dlt
+
+services:
+  erp:
+    enabled: true
+    name: erp-service
+    image: { repository: erp-service, tag: local, pullPolicy: IfNotPresent }
+    port: 8095
+    # ERP serves actuator on the application port.
+    managementPort: 8095
+    replicas: 1
+    service: { type: ClusterIP, nodePort: null }
+    env:
+      ERP_DB_URL: jdbc:mysql://mysql:3306/erp_db
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      ERP_OUTBOX_ENABLED: "true"
+    secretEnv:
+      ERP_DB_USER: mysql-user
+      ERP_DB_PASSWORD: mysql-password
+    resources:
+      requests: { cpu: 500m, memory: 512Mi }
+      limits: { cpu: "2", memory: 1Gi }
+    hpa: { enabled: true, minReplicas: 1, maxReplicas: 4, cpuUtilization: 60 }
+
+  ledger:
+    enabled: true
+    name: ledger-service
+    image: { repository: ledger-service, tag: local, pullPolicy: IfNotPresent }
+    port: 8080
+    # Spring management server runs on its own port (not exposed by the Service).
+    managementPort: 8081
+    replicas: 1
+    service: { type: ClusterIP, nodePort: null }
+    env:
+      LEDGER_DB_URL: jdbc:postgresql://postgres:5432/ledger_db
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      # The image bundles the OpenTelemetry agent; there is no Jaeger in this chart.
+      OTEL_JAVAAGENT_ENABLED: "false"
+    secretEnv:
+      LEDGER_DB_USER: postgres-user
+      LEDGER_DB_PASSWORD: postgres-password
+    resources:
+      requests: { cpu: 500m, memory: 512Mi }
+      limits: { cpu: "2", memory: 1Gi }
+    hpa: { enabled: true, minReplicas: 1, maxReplicas: 3, cpuUtilization: 60 }
+
+  metering:
+    enabled: false
+    name: metering-service
+    image: { repository: metering-service, tag: local, pullPolicy: IfNotPresent }
+    port: 8080
+    managementPort: 8081
+    replicas: 1
+    service: { type: ClusterIP, nodePort: null }
+    env:
+      METERING_DB_URL: jdbc:postgresql://postgres:5432/ledger_db?currentSchema=metering
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    secretEnv:
+      METERING_DB_USER: postgres-user
+      METERING_DB_PASSWORD: postgres-password
+    resources:
+      requests: { cpu: 500m, memory: 512Mi }
+      limits: { cpu: "2", memory: 1Gi }
+    hpa: { enabled: true, minReplicas: 1, maxReplicas: 3, cpuUtilization: 60 }

@@ -1,5 +1,0 @@
-{
-  "python.terminal.useEnvFile": true,
-  "git.ignoreLimitWarning": true,
-  "java.configuration.updateBuildConfiguration": "interactive"
-}

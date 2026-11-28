@@ -7,8 +7,9 @@ WORKDIR /build
 
 COPY pom.xml ./pom.xml
 COPY contracts ./contracts
-# ledger-service is a reactor module, so its pom must exist; -pl erp-app -am builds only what the ERP needs.
+# ledger-service and metering-service are reactor modules, so their poms must exist; -pl erp-app -am builds only what the ERP needs.
 COPY ledger-service/pom.xml ./ledger-service/pom.xml
+COPY metering-service/pom.xml ./metering-service/pom.xml
 COPY erp-common ./erp-common
 COPY erp-inventory ./erp-inventory
 COPY erp-purchasing ./erp-purchasing

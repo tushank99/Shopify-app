@@ -82,8 +82,36 @@ jobs:
           path: ledger-service/target/surefire-reports
           if-no-files-found: ignore
 
-  # ERP multi-module build (inventory, purchasing, orders, app). Compile + package only: automated ERP tests are
-  # still "Planned" in docs/test-plan.md. The root pom lists ledger-service as a module, so the whole repo is checked out.
+  # Smart-meter pipeline: unit tests plus the Postgres-backed ingest/billing test (Testcontainers).
+  metering-service:
+    name: Metering service tests (Spring Boot + Testcontainers)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: metering-service
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+
+      - name: Build and test
+        run: mvn -B -ntp verify
+
+      - name: Upload surefire reports (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: metering-service-surefire-reports
+          path: metering-service/target/surefire-reports
+          if-no-files-found: ignore
+
+  # ERP multi-module build (inventory, purchasing, orders, app): unit + integration tests with JaCoCo coverage.
+  # The root pom lists ledger-service as a module, so the whole repo is checked out.
   erp-build:
     name: ERP tests + coverage (JUnit 5, Mockito, Testcontainers, JaCoCo)
     runs-on: ubuntu-latest

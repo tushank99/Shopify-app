@@ -23,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         "erp.saga.simulate-failure-at=SHIP",
         "erp.outbox.enabled=false"
 })
+@SuppressWarnings("rawtypes")
 class SagaCompensationIntegrationTest extends AbstractIntegrationTest {
 
     @Test

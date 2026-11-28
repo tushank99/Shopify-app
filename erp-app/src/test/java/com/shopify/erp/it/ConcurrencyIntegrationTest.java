@@ -16,6 +16,7 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** I-2 (no overselling under contention) and I-5 (concurrent duplicate Idempotency-Key). Real MySQL, real HTTP. */
+@SuppressWarnings("rawtypes")
 class ConcurrencyIntegrationTest extends AbstractIntegrationTest {
 
     /** Fires all calls at the same instant (latch) and returns every response. */

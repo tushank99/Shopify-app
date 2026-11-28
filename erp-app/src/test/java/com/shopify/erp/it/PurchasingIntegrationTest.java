@@ -10,6 +10,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** S-7 / I-6: low stock -> reorder suggestion -> approve -> receive; receiving twice is rejected and not applied. */
+@SuppressWarnings("rawtypes")
 class PurchasingIntegrationTest extends AbstractIntegrationTest {
 
     @Test

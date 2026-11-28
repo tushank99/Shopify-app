@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://shopify-app.local/contracts/bill.issued.v1.schema.json",
+  "title": "bill.issued v1",
+  "description": "Emitted by metering-service (transactional outbox) when a time-of-use bill or a late-reading adjustment is calculated for one meter and billing period. Delivery is at-least-once: consumers MUST be idempotent on eventId and billId.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eventId",
+    "eventType",
+    "schemaVersion",
+    "billId",
+    "meterId",
+    "periodStart",
+    "periodEnd",
+    "revision",
+    "kind",
+    "peakKwh",
+    "offpeakKwh",
+    "amount",
+    "currency",
+    "issuedAt"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "eventType": { "const": "bill.issued" },
+    "schemaVersion": { "const": 1 },
+    "billId": { "type": "string", "pattern": "^[A-Za-z0-9:_.\\-]{1,80}$" },
+    "meterId": { "type": "string", "pattern": "^MTR-[0-9]{4,10}$" },
+    "periodStart": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z$" },
+    "periodEnd": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z$" },
+    "revision": { "type": "integer", "minimum": 0, "maximum": 1000 },
+    "kind": { "enum": ["BILL", "ADJUSTMENT"] },
+    "peakKwh": { "type": "string", "pattern": "^-?[0-9]{1,10}\\.[0-9]{3}$" },
+    "offpeakKwh": { "type": "string", "pattern": "^-?[0-9]{1,10}\\.[0-9]{3}$" },
+    "amount": { "type": "string", "pattern": "^-?[0-9]{1,12}\\.[0-9]{2}$" },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "issuedAt": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z$" }
+  }
+}

@@ -891,7 +891,7 @@ The full relay and tracing tables are in [docs/OUTBOX_KAFKA.md §2](docs/OUTBOX_
 
 ### ERP Service (Spring Boot + MySQL): order-to-cash, inventory, purchasing
 
-Design notes, saga diagram and known limits: [docs/erp-order-to-cash.md](docs/erp-order-to-cash.md) · user stories: [docs/user-stories.md](docs/user-stories.md) · test plan: [docs/test-plan.md](docs/test-plan.md) · Swagger UI: `http://localhost:8095/swagger-ui.html`
+Design notes, saga diagram and known limits: [docs/erp-order-to-cash.md](docs/erp-order-to-cash.md) · user stories: [docs/user-stories.md](docs/user-stories.md) · testing: [docs/testing.md](docs/testing.md) · Swagger UI: `http://localhost:8095/swagger-ui.html`
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|

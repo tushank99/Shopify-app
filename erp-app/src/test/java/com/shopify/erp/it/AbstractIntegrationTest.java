@@ -37,6 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 // KRaft (no ZooKeeper): the ZooKeeper-mode broker could hang on JVM shutdown, which killed the fork mid-way and
 // corrupted the JaCoCo coverage file.
 @EmbeddedKafka(kraft = true, partitions = 1, topics = "order.placed")
+@SuppressWarnings({"rawtypes", "resource"}) // Map.class yields raw ResponseEntity<Map>; MYSQL is a JVM-lifetime singleton
 public abstract class AbstractIntegrationTest {
 
     static final MySQLContainer<?> MYSQL = new MySQLContainer<>("mysql:8.4").withDatabaseName("erp_db");

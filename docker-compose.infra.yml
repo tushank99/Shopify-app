@@ -8,7 +8,8 @@
 #   KAFKA_BROKERS = localhost:9092
 #   REDIS_URL     = redis://127.0.0.1:6379
 #
-# NOTE: retry-topic names below MUST match LEDGER_RETRY_ATTEMPTS (default 6 => retry-0..retry-4).
+# NOTE: retry-topic names below MUST match LEDGER_RETRY_ATTEMPTS (default 6 => retry-0..retry-4) and
+#       ledger.bill.retry.attempts (3 => bill.issued-retry-0..1).
 
 name: shopify-infra
 
@@ -109,7 +110,7 @@ services:
       - -c
       - |
         set -e
-        for t in order.placed order.placed-retry-0 order.placed-retry-1 order.placed-retry-2 order.placed-retry-3 order.placed-retry-4 order.placed-dlt; do
+        for t in order.placed order.placed-retry-0 order.placed-retry-1 order.placed-retry-2 order.placed-retry-3 order.placed-retry-4 order.placed-dlt \n                 bill.issued bill.issued-retry-0 bill.issued-retry-1 bill.issued-dlt meter.readings meter.readings-dlt; do
           /opt/kafka/bin/kafka-topics.sh --create --if-not-exists \
             --bootstrap-server kafka:29092 --topic "$$t" --partitions 3 --replication-factor 1
         done
@@ -204,6 +205,61 @@ services:
     ports:
       # Loopback only: the ERP API has no authentication yet.
       - "127.0.0.1:8095:8095"
+
+  # Optional: smart-meter ingestion + time-of-use billing (see metering-service/README.md).
+  # Tables live in the "metering" schema of the same Postgres; bills are posted to the ledger over bill.issued.
+  metering-service:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: metering-service/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      METERING_DB_URL: jdbc:postgresql://postgres:5432/ledger_db?currentSchema=metering
+      METERING_DB_USER: ${LEDGER_DB_USER:-ledger}
+      METERING_DB_PASSWORD: ${LEDGER_DB_PASSWORD:-ledger_pw}
+      METERING_BILLING_ENABLED: ${METERING_BILLING_ENABLED:-true}
+    ports:
+      # Loopback only: the API is unauthenticated. The actuator port (8081) is not published.
+      - "127.0.0.1:8098:8080"
+
+  # Optional: Go DLT inspector / replay tool for order.placed-dlt (see dlt-inspector/README.md).
+  dlt-inspector:
+    profiles: ["app"]
+    build:
+      context: dlt-inspector
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      KAFKA_BROKERS: kafka:29092
+      DLT_TOPIC: order.placed-dlt
+      DEFAULT_TOPIC: order.placed
+      REPLAY_WORKERS: ${DLT_REPLAY_WORKERS:-8}
+    ports:
+      # Loopback only: replay endpoints are unauthenticated operator tools.
+      - "127.0.0.1:8097:8097"
+
+  # The same inspector pointed at the smart-meter dead-letter topic.
+  dlt-inspector-meters:
+    profiles: ["app"]
+    build:
+      context: dlt-inspector
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      KAFKA_BROKERS: kafka:29092
+      DLT_TOPIC: meter.readings-dlt
+      DEFAULT_TOPIC: meter.readings
+      REPLAY_WORKERS: ${DLT_REPLAY_WORKERS:-8}
+    ports:
+      - "127.0.0.1:8099:8097"
 
 volumes:
   mongo_data:

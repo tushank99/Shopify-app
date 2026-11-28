@@ -26,6 +26,7 @@
 
   <modules>
     <module>ledger-service</module>
+    <module>metering-service</module>
     <module>erp-common</module>
     <module>erp-inventory</module>
     <module>erp-purchasing</module>

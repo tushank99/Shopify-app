@@ -26,7 +26,8 @@ RUN adduser -D -u 1001 ledger
 COPY --from=build /build/ledger-service/target/ledger-service.jar /app/ledger-service.jar
 COPY --from=build /otel/opentelemetry-javaagent.jar /opt/otel/opentelemetry-javaagent.jar
 
-USER ledger
+# numeric UID so Kubernetes runAsNonRoot can verify it
+USER 1001
 
 # 8080 = API, 8081 = actuator
 EXPOSE 8080 8081

@@ -9,5 +9,8 @@ public enum IngestionOutcome {
     DUPLICATE_EVENT,
 
     /** Same business order already ledgered under a different eventId (unique order_id + event_type). Nothing written. */
-    DUPLICATE_ORDER
+    DUPLICATE_ORDER,
+
+    /** Same bill (meter, period, revision) already ledgered under a different eventId (unique bill_id). Nothing written. */
+    DUPLICATE_BILL
 }

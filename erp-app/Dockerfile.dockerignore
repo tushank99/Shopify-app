@@ -3,6 +3,7 @@
 !pom.xml
 !contracts
 !ledger-service/pom.xml
+!metering-service/pom.xml
 !erp-common
 !erp-inventory
 !erp-purchasing

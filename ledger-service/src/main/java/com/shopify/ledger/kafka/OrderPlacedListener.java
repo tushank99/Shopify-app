@@ -119,6 +119,9 @@ public class OrderPlacedListener {
                                 + "(this eventId={}, topic={}, partition={}, offset={})",
                         event.orderId(), event.eventId(), record.topic(), record.partition(), record.offset());
             }
+            // Only produced by the bill.issued pipeline (BillLedgerService), never by order ingestion.
+            case DUPLICATE_BILL -> log.warn("Unexpected DUPLICATE_BILL outcome for order event (eventId={}, orderId={})",
+                    event.eventId(), event.orderId());
         }
     }
 

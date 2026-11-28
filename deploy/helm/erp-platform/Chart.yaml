@@ -1,0 +1,6 @@
+apiVersion: v2
+name: erp-platform
+description: ERP order-to-cash, ledger and smart-meter metering services with autoscaling, plus optional in-cluster MySQL, Postgres and Kafka for local clusters
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

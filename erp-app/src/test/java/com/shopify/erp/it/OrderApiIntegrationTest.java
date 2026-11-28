@@ -10,6 +10,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** S-1, S-2, S-3 and the error contract, through the real HTTP API. */
+@SuppressWarnings("rawtypes")
 class OrderApiIntegrationTest extends AbstractIntegrationTest {
 
     @Test

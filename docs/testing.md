@@ -1,4 +1,4 @@
-# Test plan: ERP order-to-cash layer
+# Testing: ERP order-to-cash layer
 
 Scope: `erp-common`, `erp-inventory`, `erp-purchasing`, `erp-orders`, `erp-app`.
 Run everything: `mvn -B -pl erp-app -am verify` (needs Docker for Testcontainers).
@@ -63,7 +63,7 @@ shipped quantity = committed reservation.
 | S-5 | Parallel orders for few units | no overselling | Automated (I-2) |
 | S-6 | Failure at SHIP | `500`, order `CANCELLED`, stock released, compensation trail | Automated (I-3) |
 | S-7 | Low stock -> reorder suggestion -> approve -> receive | PO `RECEIVED`, `on_hand` increased | Automated (`PurchasingIntegrationTest`) |
-| S-8 | Kafka stopped, orders placed, Kafka started | orders succeed; events published after recovery | Manual (planned) |
+| S-8 | Kafka stopped, orders placed, Kafka started | orders succeed; events published after recovery | Not automated |
 
 Also checked: validation errors are `400` ProblemDetails with per-field `errors`; unknown ids are `404 application/problem+json`; `/v3/api-docs` lists every resource; `/actuator/health/readiness` is `UP`.
 

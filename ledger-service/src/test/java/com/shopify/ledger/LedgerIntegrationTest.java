@@ -71,7 +71,11 @@ import static org.awaitility.Awaitility.await;
                 "order.placed-retry-2",
                 "order.placed-retry-3",
                 "order.placed-retry-4",
-                "order.placed-dlt"
+                "order.placed-dlt",
+                "bill.issued",
+                "bill.issued-retry-0",
+                "bill.issued-retry-1",
+                "bill.issued-dlt"
         },
         brokerProperties = {"auto.create.topics.enable=false"})
 @Testcontainers
@@ -270,6 +274,79 @@ class LedgerIntegrationTest {
      * bump ledger.events.invalid{reason}, and must not block the partition (a valid order with the same key,
      * therefore the same partition, is ledgered afterwards).
      */
+
+    // ---------------------------------------------------------------------------------------------------------
+    // bill.issued (metering-service -> ledger)
+    // ---------------------------------------------------------------------------------------------------------
+
+    @Test
+    void bill_isLedgered_andRedeliveryAndSameBillIdUnderNewEventIdAreIgnored() throws Exception {
+        UUID eventId = UUID.randomUUID();
+        String billId = "MTR-000042:2026-11-26T18:30:00Z:r0";
+        String json = billJson(eventId, billId, "BILL", 0, "12.500", "30.250", "412.38");
+        int dltBefore = readAll("bill.issued-dlt").size();
+
+        sendTo("bill.issued", "MTR-000042", json.getBytes(StandardCharsets.UTF_8));
+        await().atMost(AWAIT).pollInterval(POLL)
+                .untilAsserted(() -> assertThat(billCount(billId)).isEqualTo(1));
+        BigDecimal amount = jdbc.queryForObject(
+                "SELECT amount FROM bill_entry WHERE bill_id = ?", BigDecimal.class, billId);
+        assertThat(amount).isEqualByComparingTo(new BigDecimal("412.38"));
+
+        double duplicatesBefore = counter("ledger.bills.duplicate", "reason", "event_id");
+        sendTo("bill.issued", "MTR-000042", json.getBytes(StandardCharsets.UTF_8));
+        await().atMost(AWAIT).pollInterval(POLL).untilAsserted(() ->
+                assertThat(counter("ledger.bills.duplicate", "reason", "event_id")).isEqualTo(duplicatesBefore + 1));
+
+        double byBillBefore = counter("ledger.bills.duplicate", "reason", "bill_id");
+        String again = billJson(UUID.randomUUID(), billId, "BILL", 0, "12.500", "30.250", "412.38");
+        sendTo("bill.issued", "MTR-000042", again.getBytes(StandardCharsets.UTF_8));
+        await().atMost(AWAIT).pollInterval(POLL).untilAsserted(() ->
+                assertThat(counter("ledger.bills.duplicate", "reason", "bill_id")).isEqualTo(byBillBefore + 1));
+
+        assertThat(billCount(billId)).isEqualTo(1);
+        assertThat(readAll("bill.issued-dlt")).hasSize(dltBefore);
+    }
+
+    @Test
+    void bill_withNegativeFirstBill_goesStraightToDlt() throws Exception {
+        UUID eventId = UUID.randomUUID();
+        String billId = "MTR-000043:2026-11-26T18:30:00Z:r0";
+        int dltBefore = readAll("bill.issued-dlt").size();
+
+        sendTo("bill.issued", "MTR-000043",
+                billJson(eventId, billId, "BILL", 0, "1.000", "1.000", "-5.00").getBytes(StandardCharsets.UTF_8));
+
+        await().atMost(AWAIT).pollInterval(POLL)
+                .untilAsserted(() -> assertThat(readAll("bill.issued-dlt")).hasSize(dltBefore + 1));
+        assertThat(billCount(billId)).isZero();
+    }
+
+    @Test
+    void billAdjustment_mayBeNegative() throws Exception {
+        String billId = "MTR-000044:2026-11-26T18:30:00Z:r1";
+        sendTo("bill.issued", "MTR-000044",
+                billJson(UUID.randomUUID(), billId, "ADJUSTMENT", 1, "-1.000", "0.000", "-9.50")
+                        .getBytes(StandardCharsets.UTF_8));
+        await().atMost(AWAIT).pollInterval(POLL)
+                .untilAsserted(() -> assertThat(billCount(billId)).isEqualTo(1));
+    }
+
+    private int billCount(String billId) {
+        Integer count = jdbc.queryForObject("SELECT count(*) FROM bill_entry WHERE bill_id = ?", Integer.class, billId);
+        return count == null ? 0 : count;
+    }
+
+    private static String billJson(UUID eventId, String billId, String kind, int revision,
+                                   String peakKwh, String offpeakKwh, String amount) {
+        return """
+                {"eventId":"%s","eventType":"bill.issued","schemaVersion":1,"billId":"%s","meterId":"%s",
+                 "periodStart":"2026-11-25T18:30:00Z","periodEnd":"2026-11-26T18:30:00Z","revision":%d,
+                 "kind":"%s","peakKwh":"%s","offpeakKwh":"%s","amount":"%s","currency":"INR",
+                 "issuedAt":"2026-11-27T00:00:00Z"}
+                """.formatted(eventId, billId, billId.substring(0, billId.indexOf(':')), revision, kind,
+                peakKwh, offpeakKwh, amount);
+    }
     private void assertPoisonPillGoesStraightToDlt(String key, byte[] payload, String invalidReason)
             throws Exception {
         int dltBefore = readAll(DLT_TOPIC).size();
@@ -309,12 +386,16 @@ class LedgerIntegrationTest {
     }
 
     private void send(String key, byte[] value) throws Exception {
+        sendTo(TOPIC, key, value);
+    }
+
+    private void sendTo(String topic, String key, byte[] value) throws Exception {
         Map<String, Object> props = new HashMap<>();
         props.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, embeddedKafka.getBrokersAsString());
         props.put(ProducerConfig.ACKS_CONFIG, "all");
         try (KafkaProducer<String, byte[]> producer =
                      new KafkaProducer<>(props, new StringSerializer(), new ByteArraySerializer())) {
-            producer.send(new ProducerRecord<>(TOPIC, key, value)).get(15, TimeUnit.SECONDS);
+            producer.send(new ProducerRecord<>(topic, key, value)).get(15, TimeUnit.SECONDS);
             producer.flush();
         }
     }

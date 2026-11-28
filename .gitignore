@@ -52,3 +52,6 @@ replay_pid*
 *.iws
 .apt_generated/
 .sts4-cache/
+
+# Editor
+.vscode/

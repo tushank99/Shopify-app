@@ -1,0 +1,138 @@
+{{- range $key, $svc := .Values.services }}
+{{- if $svc.enabled }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $svc.name }}
+  labels:
+    app: {{ $svc.name }}
+    {{- include "erp.labels" $ | nindent 4 }}
+spec:
+  {{- /* With an HPA the autoscaler owns the replica count; setting it here would reset it on every upgrade. */}}
+  {{- if not $svc.hpa.enabled }}
+  replicas: {{ $svc.replicas }}
+  {{- end }}
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      # A new pod must be Ready before an old one is taken away.
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: {{ $svc.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ $svc.name }}
+        {{- include "erp.labels" $ | nindent 8 }}
+      annotations:
+        rolloutId: {{ $.Values.rolloutId | quote }}
+    spec:
+      terminationGracePeriodSeconds: {{ $.Values.common.terminationGracePeriodSeconds }}
+      containers:
+        - name: {{ $svc.name }}
+          image: "{{ $svc.image.repository }}:{{ $svc.image.tag }}"
+          imagePullPolicy: {{ $svc.image.pullPolicy }}
+          ports:
+            - { name: http, containerPort: {{ $svc.port }} }
+            {{- if ne (int $svc.managementPort) (int $svc.port) }}
+            - { name: mgmt, containerPort: {{ $svc.managementPort }} }
+            {{- end }}
+          env:
+            - { name: SERVER_SHUTDOWN, value: graceful }
+            - { name: SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE, value: {{ $.Values.common.gracefulShutdown | quote }} }
+            {{- range $name, $value := $svc.env }}
+            - name: {{ $name }}
+              value: {{ $value | quote }}
+            {{- end }}
+            {{- range $name, $secretKey := $svc.secretEnv }}
+            - name: {{ $name }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "erp.secretName" $ }}
+                  key: {{ $secretKey }}
+            {{- end }}
+          {{- $probePort := ternary "http" "mgmt" (eq (int $svc.managementPort) (int $svc.port)) }}
+          # JVM + Flyway start is slow on a small CPU share: the startup probe allows 5 minutes and holds off
+          # liveness until then.
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: {{ $probePort }} }
+            periodSeconds: 5
+            failureThreshold: 60
+          # liveness = the app itself; it does not check the database, so a DB outage never causes restarts.
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: {{ $probePort }} }
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          # readiness = can serve traffic (includes the database); failing removes the pod from the Service.
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: {{ $probePort }} }
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep {{ $.Values.common.preStopSleepSeconds }}"]
+          resources:
+            {{- toYaml $svc.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities: { drop: [ALL] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $svc.name }}
+  labels:
+    app: {{ $svc.name }}
+    {{- include "erp.labels" $ | nindent 4 }}
+spec:
+  type: {{ $svc.service.type }}
+  selector:
+    app: {{ $svc.name }}
+  ports:
+    - name: http
+      port: {{ $svc.port }}
+      targetPort: http
+      {{- if and (eq $svc.service.type "NodePort") $svc.service.nodePort }}
+      nodePort: {{ $svc.service.nodePort }}
+      {{- end }}
+{{- if $svc.hpa.enabled }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ $svc.name }}
+  labels:
+    app: {{ $svc.name }}
+    {{- include "erp.labels" $ | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ $svc.name }}
+  minReplicas: {{ $svc.hpa.minReplicas }}
+  maxReplicas: {{ $svc.hpa.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ $svc.hpa.cpuUtilization }}
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - { type: Pods, value: 2, periodSeconds: 30 }
+    scaleDown:
+      stabilizationWindowSeconds: 120
+{{- end }}
+{{- end }}
+{{- end }}
