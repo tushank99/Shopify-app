@@ -1,29 +1,34 @@
 import mongoose from "mongoose";
+import { attachMongoPoolMetrics } from "../utils/perfMetrics.js";
 
-let isConnected = false;
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const connectDB = async () => {
-  if (isConnected) {
+  if (mongoose.connection.readyState === 1) {
     console.log("Using existing MongoDB connection");
     return;
   }
-  
-  try {
-    if (!process.env.MONGO_URI) {
-      console.error("MONGO_URI environment variable is not set");
-      return;
-    }
-    
-    
-    const conn = await mongoose.connect(process.env.MONGO_URI);
 
-    isConnected = conn.connections[0].readyState === 1;
-    console.log(`Successfully connected to MongoDB 👍`);
-  } catch (error) {
-    console.error(`MongoDB connection error: ${error.message}`);
-   
-    if (process.env.NODE_ENV !== "production") {
-      process.exit(1);
+  if (!process.env.MONGO_URI) {
+    console.error("MONGO_URI environment variable is not set");
+    return;
+  }
+
+  for (;;) {
+    try {
+      await mongoose.connect(process.env.MONGO_URI, {
+        serverSelectionTimeoutMS: 10_000,
+      });
+      attachMongoPoolMetrics(mongoose.connection.getClient());
+      console.log("Successfully connected to MongoDB 👍");
+      return;
+    } catch (error) {
+      console.error(`MongoDB connection error: ${error.message}`);
+      if (process.env.NODE_ENV !== "production") {
+        process.exit(1);
+      }
+      // In production/Kubernetes, retry until MongoDB replica set elects a primary.
+      await sleep(3000);
     }
   }
 };

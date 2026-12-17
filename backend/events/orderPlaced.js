@@ -58,7 +58,7 @@ export function validateOrderPlaced(event) {
  * Maps Mongo's qty/price -> contract quantity/unitPrice (2-decimal strings).
  */
 export function buildOrderPlacedEvent({ eventId, order, currency }) {
-  const cur = (currency || process.env.ORDER_CURRENCY || "INR").toUpperCase();
+  const cur = (currency || process.env.ORDER_CURRENCY || "INR").trim().toUpperCase();
 
   let totalMinor = 0;
   const items = order.orderItems.map((line) => {

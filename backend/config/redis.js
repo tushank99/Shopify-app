@@ -42,6 +42,21 @@ const LUA_RESERVE_STOCK = `
 
 export let reserveStockSha = null;
 
+export async function reserveStock(key, qty) {
+  if (!reserveStockSha) {
+    reserveStockSha = await redis.script("LOAD", LUA_RESERVE_STOCK);
+  }
+  try {
+    return await redis.evalsha(reserveStockSha, 1, key, qty);
+  } catch (err) {
+    if (String(err?.message).includes("NOSCRIPT")) {
+      reserveStockSha = await redis.script("LOAD", LUA_RESERVE_STOCK);
+      return await redis.evalsha(reserveStockSha, 1, key, qty);
+    }
+    throw err;
+  }
+}
+
 redis.on("connect", async () => {
   console.log("Main Redis Cache Client Connected!");
   try {

@@ -1,0 +1,19 @@
+{
+  "vus": 500,
+  "duration_s": 20.08,
+  "http_reqs": 2284,
+  "rps": 113.77,
+  "checkouts_201": 985,
+  "checkouts_201_per_sec": 49.06,
+  "http_req_p50_ms": 0,
+  "http_req_p95_ms": 12335.13,
+  "http_req_p99_ms": 12684.48,
+  "checkout_201_p50_ms": 8949.7,
+  "checkout_201_p95_ms": 12623.72,
+  "checkout_201_p99_ms": 12725.08,
+  "http_429": 0,
+  "http_400": 0,
+  "http_401": 0,
+  "http_5xx": 0,
+  "transport_errors": 1299
+}

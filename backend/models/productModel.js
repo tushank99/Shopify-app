@@ -35,8 +35,6 @@ const productSchema = mongoose.Schema(
   { timestamps: true }
 );
 
-const Product = mongoose.model("Product", productSchema);
-
 // Compound Index for Category filtering and Price ranges
 productSchema.index({ category: 1, price: 1 });
 
@@ -48,4 +46,6 @@ productSchema.index(
   { name: "text", description: "text", brand: "text" },
   { weights: { name: 10, brand: 5, description: 1 } } // 'name' matches score higher!
 );
+
+const Product = mongoose.models.Product || mongoose.model("Product", productSchema);
 export default Product;

@@ -1,0 +1,732 @@
+{
+  "timestamp": "2026-12-17T14:45:30.692Z",
+  "stages": [
+    {
+      "label": "50",
+      "k6ExitCode": 0,
+      "k6": {
+        "vus": 50,
+        "duration_s": 16.02,
+        "http_reqs": 540,
+        "rps": 33.71,
+        "checkouts_201": 540,
+        "checkouts_201_per_sec": 33.71,
+        "http_req_p50_ms": 1323.04,
+        "http_req_p95_ms": 1859.09,
+        "http_req_p99_ms": 2020.96,
+        "checkout_201_p50_ms": 1323.04,
+        "checkout_201_p95_ms": 1859.09,
+        "checkout_201_p99_ms": 2020.96,
+        "http_429": 0,
+        "http_400": 0,
+        "http_401": 0,
+        "http_5xx": 0,
+        "transport_errors": 0
+      },
+      "perf": {
+        "windowMs": 18368,
+        "process": {
+          "cpuPct": 86.9,
+          "rssMb": 132.9,
+          "heapUsedMb": 41.6
+        },
+        "mongoPool": {
+          "attached": true,
+          "maxPoolSize": null,
+          "totalConnections": 55,
+          "checkedOut": 5,
+          "waitQueue": 0,
+          "peakConnections": 55,
+          "peakCheckedOut": 55,
+          "peakWaitQueue": 42,
+          "totalCheckouts": 3327,
+          "checkoutFailures": 0
+        },
+        "counters": {
+          "rateLimitAllowed": 540
+        },
+        "phases": {
+          "authUserLookup": {
+            "count": 540,
+            "avg_ms": 177.34,
+            "p50_ms": 163.3,
+            "p95_ms": 280.35,
+            "p99_ms": 475.58,
+            "max_ms": 526.82
+          },
+          "rateLimitRedis": {
+            "count": 540,
+            "avg_ms": 72.15,
+            "p50_ms": 61.24,
+            "p95_ms": 144.14,
+            "p99_ms": 328.28,
+            "max_ms": 526.34
+          },
+          "orderProductLookup": {
+            "count": 540,
+            "avg_ms": 198.75,
+            "p50_ms": 178.72,
+            "p95_ms": 367.68,
+            "p99_ms": 485.1,
+            "max_ms": 661.28
+          },
+          "orderRedisReserve": {
+            "count": 540,
+            "avg_ms": 73.71,
+            "p50_ms": 57.13,
+            "p95_ms": 153.46,
+            "p99_ms": 199.18,
+            "max_ms": 218.03
+          },
+          "orderMongoTxn": {
+            "count": 540,
+            "avg_ms": 569.32,
+            "p50_ms": 525.37,
+            "p95_ms": 846.24,
+            "p99_ms": 1140.8,
+            "max_ms": 1169.5
+          },
+          "orderBullmqEnqueue": {
+            "count": 540,
+            "avg_ms": 105.62,
+            "p50_ms": 101.55,
+            "p95_ms": 185.77,
+            "p99_ms": 257.96,
+            "max_ms": 402.85
+          }
+        }
+      },
+      "containers": {
+        "shopify-infra-mongo-1": {
+          "cpu": "105.83%",
+          "mem": "352.2MiB / 7.383GiB"
+        },
+        "shopify-infra-redis-1": {
+          "cpu": "2.81%",
+          "mem": "15.41MiB / 7.383GiB"
+        },
+        "shopify-infra-kafka-1": {
+          "cpu": "72.81%",
+          "mem": "616.9MiB / 7.383GiB"
+        },
+        "shopify-infra-ledger-service-1": {
+          "cpu": "69.70%",
+          "mem": "582.4MiB / 7.383GiB"
+        }
+      },
+      "pipeline": {
+        "outboxNewRows": 540,
+        "outboxPendingAtEnd": 176,
+        "outboxPendingAfter3s": 103,
+        "oldestPendingAgeMsAtEnd": 7995,
+        "ledgerIngestedDeltaAfter3s": 448
+      }
+    },
+    {
+      "label": "100",
+      "k6ExitCode": 0,
+      "k6": {
+        "vus": 100,
+        "duration_s": 16.1,
+        "http_reqs": 762,
+        "rps": 47.34,
+        "checkouts_201": 762,
+        "checkouts_201_per_sec": 47.34,
+        "http_req_p50_ms": 1964.8,
+        "http_req_p95_ms": 2261.38,
+        "http_req_p99_ms": 2597.98,
+        "checkout_201_p50_ms": 1964.8,
+        "checkout_201_p95_ms": 2261.38,
+        "checkout_201_p99_ms": 2597.98,
+        "http_429": 0,
+        "http_400": 0,
+        "http_401": 0,
+        "http_5xx": 0,
+        "transport_errors": 0
+      },
+      "perf": {
+        "windowMs": 18954,
+        "process": {
+          "cpuPct": 93.3,
+          "rssMb": 164.5,
+          "heapUsedMb": 62.5
+        },
+        "mongoPool": {
+          "attached": true,
+          "maxPoolSize": null,
+          "totalConnections": 97,
+          "checkedOut": 5,
+          "waitQueue": 0,
+          "peakConnections": 97,
+          "peakCheckedOut": 95,
+          "peakWaitQueue": 66,
+          "totalCheckouts": 4918,
+          "checkoutFailures": 0
+        },
+        "counters": {
+          "rateLimitAllowed": 762
+        },
+        "phases": {
+          "authUserLookup": {
+            "count": 762,
+            "avg_ms": 266.28,
+            "p50_ms": 268.42,
+            "p95_ms": 368.36,
+            "p99_ms": 734.76,
+            "max_ms": 953.23
+          },
+          "rateLimitRedis": {
+            "count": 762,
+            "avg_ms": 116.88,
+            "p50_ms": 110.78,
+            "p95_ms": 261.99,
+            "p99_ms": 307.66,
+            "max_ms": 335.22
+          },
+          "orderProductLookup": {
+            "count": 762,
+            "avg_ms": 309.07,
+            "p50_ms": 311.08,
+            "p95_ms": 411.31,
+            "p99_ms": 689.4,
+            "max_ms": 836.05
+          },
+          "orderRedisReserve": {
+            "count": 762,
+            "avg_ms": 111.14,
+            "p50_ms": 112.88,
+            "p95_ms": 189.29,
+            "p99_ms": 264.65,
+            "max_ms": 363.39
+          },
+          "orderMongoTxn": {
+            "count": 762,
+            "avg_ms": 772.92,
+            "p50_ms": 765.9,
+            "p95_ms": 982.71,
+            "p99_ms": 1161.67,
+            "max_ms": 1553.44
+          },
+          "orderBullmqEnqueue": {
+            "count": 762,
+            "avg_ms": 155.85,
+            "p50_ms": 162.59,
+            "p95_ms": 251.32,
+            "p99_ms": 318.53,
+            "max_ms": 395.45
+          }
+        }
+      },
+      "containers": {
+        "shopify-infra-mongo-1": {
+          "cpu": "207.04%",
+          "mem": "545.5MiB / 7.383GiB"
+        },
+        "shopify-infra-redis-1": {
+          "cpu": "6.40%",
+          "mem": "16.2MiB / 7.383GiB"
+        },
+        "shopify-infra-kafka-1": {
+          "cpu": "120.64%",
+          "mem": "617.3MiB / 7.383GiB"
+        },
+        "shopify-infra-ledger-service-1": {
+          "cpu": "29.06%",
+          "mem": "583.6MiB / 7.383GiB"
+        }
+      },
+      "pipeline": {
+        "outboxNewRows": 762,
+        "outboxPendingAtEnd": 282,
+        "outboxPendingAfter3s": 211,
+        "oldestPendingAgeMsAtEnd": 9536,
+        "ledgerIngestedDeltaAfter3s": 576
+      }
+    },
+    {
+      "label": "250",
+      "k6ExitCode": 0,
+      "k6": {
+        "vus": 250,
+        "duration_s": 18.13,
+        "http_reqs": 877,
+        "rps": 48.38,
+        "checkouts_201": 877,
+        "checkouts_201_per_sec": 48.38,
+        "http_req_p50_ms": 4829.95,
+        "http_req_p95_ms": 6792.21,
+        "http_req_p99_ms": 7518.11,
+        "checkout_201_p50_ms": 4829.95,
+        "checkout_201_p95_ms": 6792.21,
+        "checkout_201_p99_ms": 7518.11,
+        "http_429": 0,
+        "http_400": 0,
+        "http_401": 0,
+        "http_5xx": 0,
+        "transport_errors": 0
+      },
+      "perf": {
+        "windowMs": 20684,
+        "process": {
+          "cpuPct": 90.8,
+          "rssMb": 186.6,
+          "heapUsedMb": 97.7
+        },
+        "mongoPool": {
+          "attached": true,
+          "maxPoolSize": null,
+          "totalConnections": 100,
+          "checkedOut": 5,
+          "waitQueue": 0,
+          "peakConnections": 100,
+          "peakCheckedOut": 100,
+          "peakWaitQueue": 153,
+          "totalCheckouts": 5214,
+          "checkoutFailures": 0
+        },
+        "counters": {
+          "rateLimitAllowed": 877
+        },
+        "phases": {
+          "authUserLookup": {
+            "count": 877,
+            "avg_ms": 671.79,
+            "p50_ms": 727.21,
+            "p95_ms": 912.67,
+            "p99_ms": 946.01,
+            "max_ms": 980.19
+          },
+          "rateLimitRedis": {
+            "count": 877,
+            "avg_ms": 226.18,
+            "p50_ms": 233.52,
+            "p95_ms": 400.36,
+            "p99_ms": 487.25,
+            "max_ms": 539.08
+          },
+          "orderProductLookup": {
+            "count": 877,
+            "avg_ms": 743.45,
+            "p50_ms": 737.46,
+            "p95_ms": 951.76,
+            "p99_ms": 1024.67,
+            "max_ms": 1490.49
+          },
+          "orderRedisReserve": {
+            "count": 877,
+            "avg_ms": 170.13,
+            "p50_ms": 126.2,
+            "p95_ms": 379.47,
+            "p99_ms": 407.63,
+            "max_ms": 409.26
+          },
+          "orderMongoTxn": {
+            "count": 877,
+            "avg_ms": 2104.88,
+            "p50_ms": 2262.66,
+            "p95_ms": 2540.28,
+            "p99_ms": 2625.19,
+            "max_ms": 2715.09
+          },
+          "orderBullmqEnqueue": {
+            "count": 877,
+            "avg_ms": 234.89,
+            "p50_ms": 225.54,
+            "p95_ms": 448.13,
+            "p99_ms": 468.57,
+            "max_ms": 510.74
+          }
+        }
+      },
+      "containers": {
+        "shopify-infra-mongo-1": {
+          "cpu": "147.73%",
+          "mem": "498.2MiB / 7.383GiB"
+        },
+        "shopify-infra-redis-1": {
+          "cpu": "34.45%",
+          "mem": "17.02MiB / 7.383GiB"
+        },
+        "shopify-infra-kafka-1": {
+          "cpu": "254.58%",
+          "mem": "688MiB / 7.383GiB"
+        },
+        "shopify-infra-ledger-service-1": {
+          "cpu": "88.75%",
+          "mem": "584.3MiB / 7.383GiB"
+        }
+      },
+      "pipeline": {
+        "outboxNewRows": 877,
+        "outboxPendingAtEnd": 446,
+        "outboxPendingAfter3s": 379,
+        "oldestPendingAgeMsAtEnd": 11572,
+        "ledgerIngestedDeltaAfter3s": 612
+      }
+    },
+    {
+      "label": "500",
+      "k6ExitCode": 0,
+      "k6": {
+        "vus": 500,
+        "duration_s": 20.08,
+        "http_reqs": 2284,
+        "rps": 113.77,
+        "checkouts_201": 985,
+        "checkouts_201_per_sec": 49.06,
+        "http_req_p50_ms": 0,
+        "http_req_p95_ms": 12335.13,
+        "http_req_p99_ms": 12684.48,
+        "checkout_201_p50_ms": 8949.7,
+        "checkout_201_p95_ms": 12623.72,
+        "checkout_201_p99_ms": 12725.08,
+        "http_429": 0,
+        "http_400": 0,
+        "http_401": 0,
+        "http_5xx": 0,
+        "transport_errors": 1299
+      },
+      "perf": {
+        "windowMs": 23387,
+        "process": {
+          "cpuPct": 88.6,
+          "rssMb": 265.1,
+          "heapUsedMb": 92.6
+        },
+        "mongoPool": {
+          "attached": true,
+          "maxPoolSize": null,
+          "totalConnections": 100,
+          "checkedOut": 5,
+          "waitQueue": 0,
+          "peakConnections": 100,
+          "peakCheckedOut": 100,
+          "peakWaitQueue": 396,
+          "totalCheckouts": 5768,
+          "checkoutFailures": 0
+        },
+        "counters": {
+          "rateLimitAllowed": 985
+        },
+        "phases": {
+          "authUserLookup": {
+            "count": 985,
+            "avg_ms": 1394.34,
+            "p50_ms": 1522.38,
+            "p95_ms": 1920.5,
+            "p99_ms": 1952.76,
+            "max_ms": 1984.63
+          },
+          "rateLimitRedis": {
+            "count": 985,
+            "avg_ms": 205.77,
+            "p50_ms": 220.62,
+            "p95_ms": 379.91,
+            "p99_ms": 407.74,
+            "max_ms": 490.52
+          },
+          "orderProductLookup": {
+            "count": 985,
+            "avg_ms": 1476.59,
+            "p50_ms": 1571.61,
+            "p95_ms": 1983.02,
+            "p99_ms": 2065.49,
+            "max_ms": 2082.41
+          },
+          "orderRedisReserve": {
+            "count": 985,
+            "avg_ms": 182.51,
+            "p50_ms": 190.63,
+            "p95_ms": 339.12,
+            "p99_ms": 386.77,
+            "max_ms": 391.94
+          },
+          "orderMongoTxn": {
+            "count": 985,
+            "avg_ms": 4268.22,
+            "p50_ms": 4756.31,
+            "p95_ms": 5488.39,
+            "p99_ms": 5554.51,
+            "max_ms": 5675.49
+          },
+          "orderBullmqEnqueue": {
+            "count": 985,
+            "avg_ms": 208.75,
+            "p50_ms": 187.86,
+            "p95_ms": 405.48,
+            "p99_ms": 445.25,
+            "max_ms": 464.93
+          }
+        }
+      },
+      "containers": {
+        "shopify-infra-mongo-1": {
+          "cpu": "137.24%",
+          "mem": "507MiB / 7.383GiB"
+        },
+        "shopify-infra-redis-1": {
+          "cpu": "39.05%",
+          "mem": "17.55MiB / 7.383GiB"
+        },
+        "shopify-infra-kafka-1": {
+          "cpu": "48.80%",
+          "mem": "649.7MiB / 7.383GiB"
+        },
+        "shopify-infra-ledger-service-1": {
+          "cpu": "43.72%",
+          "mem": "583.9MiB / 7.383GiB"
+        }
+      },
+      "pipeline": {
+        "outboxNewRows": 985,
+        "outboxPendingAtEnd": 714,
+        "outboxPendingAfter3s": 658,
+        "oldestPendingAgeMsAtEnd": 16092,
+        "ledgerIngestedDeltaAfter3s": 604
+      }
+    },
+    {
+      "label": "1000",
+      "k6ExitCode": 0,
+      "k6": {
+        "vus": 1000,
+        "duration_s": 24.03,
+        "http_reqs": 12538,
+        "rps": 521.83,
+        "checkouts_201": 62,
+        "checkouts_201_per_sec": 2.58,
+        "http_req_p50_ms": 0,
+        "http_req_p95_ms": 14785.03,
+        "http_req_p99_ms": 14999.2,
+        "checkout_201_p50_ms": 14637.87,
+        "checkout_201_p95_ms": 14659.16,
+        "checkout_201_p99_ms": 14662.18,
+        "http_429": 0,
+        "http_400": 0,
+        "http_401": 0,
+        "http_5xx": 0,
+        "transport_errors": 12476
+      },
+      "perf": {
+        "windowMs": 27741,
+        "process": {
+          "cpuPct": 76.8,
+          "rssMb": 309.1,
+          "heapUsedMb": 201.6
+        },
+        "mongoPool": {
+          "attached": true,
+          "maxPoolSize": null,
+          "totalConnections": 100,
+          "checkedOut": 5,
+          "waitQueue": 0,
+          "peakConnections": 100,
+          "peakCheckedOut": 100,
+          "peakWaitQueue": 905,
+          "totalCheckouts": 5847,
+          "checkoutFailures": 0
+        },
+        "counters": {
+          "rateLimitAllowed": 1000
+        },
+        "phases": {
+          "authUserLookup": {
+            "count": 1000,
+            "avg_ms": 3364.97,
+            "p50_ms": 3368.64,
+            "p95_ms": 4560.95,
+            "p99_ms": 4613.65,
+            "max_ms": 4664.46
+          },
+          "rateLimitRedis": {
+            "count": 1000,
+            "avg_ms": 330.8,
+            "p50_ms": 215.75,
+            "p95_ms": 946.08,
+            "p99_ms": 1584.71,
+            "max_ms": 2411.47
+          },
+          "orderProductLookup": {
+            "count": 1000,
+            "avg_ms": 3506.43,
+            "p50_ms": 3524.58,
+            "p95_ms": 4493.03,
+            "p99_ms": 4542.06,
+            "max_ms": 4561.83
+          },
+          "orderRedisReserve": {
+            "count": 1000,
+            "avg_ms": 222.36,
+            "p50_ms": 213.09,
+            "p95_ms": 364.07,
+            "p99_ms": 405.92,
+            "max_ms": 515.06
+          },
+          "orderMongoTxn": {
+            "count": 1000,
+            "avg_ms": 8120.47,
+            "p50_ms": 9085.98,
+            "p95_ms": 9854.02,
+            "p99_ms": 9968.33,
+            "max_ms": 9979.46
+          },
+          "orderBullmqEnqueue": {
+            "count": 1000,
+            "avg_ms": 196.16,
+            "p50_ms": 187.64,
+            "p95_ms": 327.39,
+            "p99_ms": 395.14,
+            "max_ms": 398.57
+          }
+        }
+      },
+      "containers": {
+        "shopify-infra-mongo-1": {
+          "cpu": "166.08%",
+          "mem": "753.3MiB / 7.383GiB"
+        },
+        "shopify-infra-redis-1": {
+          "cpu": "16.83%",
+          "mem": "18.27MiB / 7.383GiB"
+        },
+        "shopify-infra-kafka-1": {
+          "cpu": "48.02%",
+          "mem": "705.7MiB / 7.383GiB"
+        },
+        "shopify-infra-ledger-service-1": {
+          "cpu": "31.26%",
+          "mem": "584MiB / 7.383GiB"
+        }
+      },
+      "pipeline": {
+        "outboxNewRows": 1000,
+        "outboxPendingAtEnd": 998,
+        "outboxPendingAfter3s": 947,
+        "oldestPendingAgeMsAtEnd": 0,
+        "ledgerIngestedDeltaAfter3s": 634
+      }
+    }
+  ],
+  "rateLimitVerification": {
+    "label": "ratelimit-check",
+    "k6ExitCode": 0,
+    "k6": {
+      "vus": 20,
+      "duration_s": 8.09,
+      "http_reqs": 701,
+      "rps": 86.67,
+      "checkouts_201": 100,
+      "checkouts_201_per_sec": 12.36,
+      "http_req_p50_ms": 152.6,
+      "http_req_p95_ms": 543.55,
+      "http_req_p99_ms": 629.08,
+      "checkout_201_p50_ms": 520.5,
+      "checkout_201_p95_ms": 642.55,
+      "checkout_201_p99_ms": 680.11,
+      "http_429": 601,
+      "http_400": 0,
+      "http_401": 0,
+      "http_5xx": 0,
+      "transport_errors": 0
+    },
+    "perf": {
+      "windowMs": 10363,
+      "process": {
+        "cpuPct": 89.6,
+        "rssMb": 302.2,
+        "heapUsedMb": 45.2
+      },
+      "mongoPool": {
+        "attached": true,
+        "maxPoolSize": null,
+        "totalConnections": 100,
+        "checkedOut": 5,
+        "waitQueue": 0,
+        "peakConnections": 100,
+        "peakCheckedOut": 25,
+        "peakWaitQueue": 16,
+        "totalCheckouts": 2314,
+        "checkoutFailures": 0
+      },
+      "counters": {
+        "rateLimitAllowed": 100,
+        "rateLimitBlocked429": 601
+      },
+      "phases": {
+        "authUserLookup": {
+          "count": 701,
+          "avg_ms": 69.24,
+          "p50_ms": 66.67,
+          "p95_ms": 94.04,
+          "p99_ms": 187.02,
+          "max_ms": 201.74
+        },
+        "rateLimitRedis": {
+          "count": 701,
+          "avg_ms": 30.33,
+          "p50_ms": 25.02,
+          "p95_ms": 67.03,
+          "p99_ms": 80.21,
+          "max_ms": 123.33
+        },
+        "orderProductLookup": {
+          "count": 100,
+          "avg_ms": 75.41,
+          "p50_ms": 75.49,
+          "p95_ms": 102.43,
+          "p99_ms": 120.31,
+          "max_ms": 128.41
+        },
+        "orderRedisReserve": {
+          "count": 100,
+          "avg_ms": 35.69,
+          "p50_ms": 37.18,
+          "p95_ms": 62.2,
+          "p99_ms": 67.16,
+          "max_ms": 67.61
+        },
+        "orderMongoTxn": {
+          "count": 100,
+          "avg_ms": 212.37,
+          "p50_ms": 213.15,
+          "p95_ms": 286.74,
+          "p99_ms": 298.54,
+          "max_ms": 315.52
+        },
+        "orderBullmqEnqueue": {
+          "count": 100,
+          "avg_ms": 47.23,
+          "p50_ms": 47.7,
+          "p95_ms": 75.74,
+          "p99_ms": 87.68,
+          "max_ms": 88.71
+        }
+      }
+    },
+    "containers": {
+      "shopify-infra-mongo-1": {
+        "cpu": "117.66%",
+        "mem": "605.8MiB / 7.383GiB"
+      },
+      "shopify-infra-redis-1": {
+        "cpu": "12.04%",
+        "mem": "18.23MiB / 7.383GiB"
+      },
+      "shopify-infra-kafka-1": {
+        "cpu": "145.80%",
+        "mem": "739.2MiB / 7.383GiB"
+      },
+      "shopify-infra-ledger-service-1": {
+        "cpu": "28.99%",
+        "mem": "584.1MiB / 7.383GiB"
+      }
+    },
+    "pipeline": {
+      "outboxNewRows": 100,
+      "outboxPendingAtEnd": 688,
+      "outboxPendingAfter3s": 630,
+      "oldestPendingAgeMsAtEnd": 32544,
+      "ledgerIngestedDeltaAfter3s": 336
+    }
+  }
+}

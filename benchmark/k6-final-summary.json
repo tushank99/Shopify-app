@@ -1,0 +1,13 @@
+{
+  "timestamp": "2026-12-17T14:20:06.121Z",
+  "base_url": "http://127.0.0.1:5000",
+  "peak_vus": 3000,
+  "http_reqs": 17668,
+  "http_req_duration_p95_ms": 45229.94,
+  "checkout_201_p95_ms": 59117.71,
+  "checkout_201_avg_ms": 39801.12,
+  "http_429_rate_limited": 0,
+  "http_400_out_of_stock": 0,
+  "http_401_unauthorized": 0,
+  "http_500_server_error": 0
+}

@@ -914,7 +914,4 @@ Design notes, saga diagram and known limits: [docs/erp-order-to-cash.md](docs/er
 
 ---
 
-<p align="center">
-  <strong>Built with ❤️ by Tushank </strong><br/>
-  <em>Every architectural decision in this codebase exists to solve a real problem.</em>
-</p>
+

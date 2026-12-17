@@ -348,8 +348,21 @@ async function logStats() {
 
 function startHealthServer() {
   const server = http.createServer((req, res) => {
-    if (req.url === "/healthz" || req.url === "/livez") {
-      // Liveness = the loop is making progress. A send can legitimately take up to sendTimeout.
+    if (req.url === "/livez") {
+      const stale = Date.now() - state.lastLoopAt > cfg.leaseMs;
+      const alive = !stale && !shuttingDown;
+      res.writeHead(alive ? 200 : 503, { "content-type": "application/json" });
+      res.end(
+        JSON.stringify({
+          status: alive ? "ok" : "unhealthy",
+          lastLoopAgeMs: Date.now() - state.lastLoopAt,
+        })
+      );
+      return;
+    }
+    if (req.url === "/healthz" || req.url === "/readyz") {
+      // Readiness = the loop is making progress and MongoDB is connected.
+      // Broker outages keep the pod ready because checkout/outbox tolerates Kafka downtime.
       const stale = Date.now() - state.lastLoopAt > cfg.leaseMs;
       const mongoUp = mongoose.connection.readyState === 1;
       const healthy = !stale && mongoUp && !shuttingDown;

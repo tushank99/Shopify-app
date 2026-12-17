@@ -5,8 +5,9 @@ import Order from "../models/orderModel.js";
 import Product from "../models/productModel.js";
 import { stockDecrementQueue } from "../queues/stockDecrementQueue.js";
 import { mlRecommendationQueue } from "../queues/mlRecommendationQueue.js";
-import { redisClient, reserveStockSha } from "../config/redis.js";
+import { redisClient, reserveStock } from "../config/redis.js";
 import { saveOrderWithOutbox } from "../outbox/orderOutbox.js"; // NEW
+import { startTimer, endTimer } from "../utils/perfMetrics.js";
 
 const OBJECT_ID_REGEX = /^[a-f\d]{24}$/i;
 
@@ -57,9 +58,11 @@ const createOrder = async (req, res) => {
     }
     const normalizedOrderItems = [...mergedClientItemsMap.values()];
 
+    const tProd = startTimer();
     const itemsFromDB = await Product.find({
       _id: { $in: normalizedOrderItems.map((x) => x._id) },
     });
+    endTimer("orderProductLookup", tProd);
 
     const dbOrderItems = normalizedOrderItems.map((itemFromClient) => {
       const matchingItemFromDB = itemsFromDB.find(
@@ -77,16 +80,17 @@ const createOrder = async (req, res) => {
       };
     });
 
+    const tReserve = startTimer();
     for (const item of dbOrderItems) {
       const productIdStr = item.product.toString();
       const redisKey = `inventory:product:${productIdStr}`;
 
-      let result = await redisClient.evalsha(reserveStockSha, 1, redisKey, item.qty);
+      let result = await reserveStock(redisKey, item.qty);
 
       if (result === -2) {
         const productData = itemsFromDB.find((p) => p._id.toString() === productIdStr);
         await redisClient.set(redisKey, productData.countInStock, "EX", 86400, "NX");
-        result = await redisClient.evalsha(reserveStockSha, 1, redisKey, item.qty);
+        result = await reserveStock(redisKey, item.qty);
       }
 
       if (result === -1) {
@@ -95,6 +99,7 @@ const createOrder = async (req, res) => {
 
       reservedKeys.push({ key: redisKey, qty: item.qty });
     }
+    endTimer("orderRedisReserve", tReserve);
 
     const { itemsPrice, taxPrice, shippingPrice, totalPrice } = calcPrices(dbOrderItems);
 
@@ -113,6 +118,7 @@ const createOrder = async (req, res) => {
 
     let createdOrder;
 
+    const tTxn = startTimer();
     await session.withTransaction(
       async () => {
         // Order + outbox row commit or roll back TOGETHER (same session).
@@ -144,11 +150,13 @@ const createOrder = async (req, res) => {
       // An acknowledged order must survive a primary failover.
       { writeConcern: { w: "majority" } }
     );
+    endTimer("orderMongoTxn", tTxn);
 
     orderCommitted = true;
 
     const orderId = createdOrder._id.toString();
 
+    const tEnqueue = startTimer();
     const enqueueResults = await Promise.allSettled([
       stockDecrementQueue.add(
         "decrement-stock",
@@ -171,6 +179,7 @@ const createOrder = async (req, res) => {
         { jobId: `ml-recommendation-${orderId}` }
       ),
     ]);
+    endTimer("orderBullmqEnqueue", tEnqueue);
 
     const enqueueLabels = ["stock-decrement", "ml-recommendation"];
     enqueueResults.forEach((result, i) => {

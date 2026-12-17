@@ -1,0 +1,9 @@
+# Build context is the REPO ROOT; send only what the outbox relay image needs.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!frontend/package.json
+!contracts
+!backend
+backend/__tests__

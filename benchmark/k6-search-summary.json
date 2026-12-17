@@ -1,0 +1,11 @@
+{
+  "timestamp": "2026-12-17T14:48:23.643Z",
+  "base_url": "http://127.0.0.1:5000",
+  "vus": 50,
+  "duration": "20s",
+  "http_reqs": 2600,
+  "search_p95_ms": 496,
+  "search_avg_ms": 332.05,
+  "recommendations_p95_ms": 625.4,
+  "recommendations_avg_ms": 344.47
+}

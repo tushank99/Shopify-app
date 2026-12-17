@@ -1,0 +1,23 @@
+{
+  "timestamp": "2026-12-17T14:02:24.354Z",
+  "docs": 20000,
+  "queries": 60,
+  "regex": {
+    "avg_ms": 100.17,
+    "p50_ms": 80.05,
+    "p95_ms": 235.95,
+    "winningPlanStage": "SUBPLAN",
+    "executionTimeMillis": 73,
+    "totalDocsExamined": 20000
+  },
+  "weightedTextIndex": {
+    "avg_ms": 8.57,
+    "p50_ms": 7.23,
+    "p95_ms": 17.27,
+    "winningPlanStage": "PROJECTION_DEFAULT",
+    "executionTimeMillis": 1,
+    "totalDocsExamined": 20
+  },
+  "avgLatencyReductionPct": 91.4,
+  "p95LatencyReductionPct": 92.7
+}

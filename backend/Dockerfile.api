@@ -1,0 +1,32 @@
+# Build context is the REPO ROOT so contracts/ and root pnpm-lock.yaml are available.
+#   docker build -f backend/Dockerfile.api -t store-api:local .
+
+FROM node:22-alpine AS deps
+WORKDIR /app
+
+RUN npm install -g pnpm@10
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY frontend/package.json ./frontend/package.json
+
+RUN pnpm install --filter . --prod --frozen-lockfile
+
+FROM node:22-alpine AS runtime
+WORKDIR /app
+
+ENV NODE_ENV=production \
+    PORT=5000
+
+COPY --chown=node:node --from=deps /app/node_modules ./node_modules
+COPY --chown=node:node package.json ./package.json
+COPY --chown=node:node contracts ./contracts
+COPY --chown=node:node backend ./backend
+
+RUN mkdir -p /app/backend/uploads && chown node:node /app/backend/uploads
+
+# Numeric UID so Kubernetes runAsNonRoot can verify it without guessing username->UID.
+USER 1000
+
+EXPOSE 5000
+
+CMD ["node", "--import", "./backend/otel.js", "backend/index.js"]

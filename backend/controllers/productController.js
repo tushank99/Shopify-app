@@ -4,6 +4,7 @@ import Order from "../models/orderModel.js";
 import axios from "axios";
 import redis from "../config/redis.js";
 import { recommendationQueue } from "../queues/recommendationQueue.js";
+import { startTimer, endTimer, incrementCounter } from "../utils/perfMetrics.js";
 
 const addProduct = asyncHandler(async (req, res) => {
   try {
@@ -90,10 +91,13 @@ const fetchProducts = asyncHandler(async (req, res) => {
       query = { $text: { $search: req.query.keyword } };
     }
 
+    const tCount = startTimer();
     const count = await Product.countDocuments(query);
+    endTimer("searchCount", tCount);
     
     // If performing a text search, sort by text relevance score; otherwise sort by newest
     let products;
+    const tFind = startTimer();
     if (req.query.keyword) {
       products = await Product.find(query)
         .select({ score: { $meta: "textScore" } })
@@ -107,6 +111,7 @@ const fetchProducts = asyncHandler(async (req, res) => {
         .skip(pageSize * (page - 1))
         .populate("category");
     }
+    endTimer("searchFind", tFind);
 
     res.json({
       products,
@@ -329,11 +334,15 @@ const getRecommendations = asyncHandler(async (req, res) => {
 
   try {
     // 1. Check if recommendations exist in the Redis RAM Cache
+    const tRecCache = startTimer();
     const cachedData = await redis.get(cacheKey);
+    endTimer("recsRedisGet", tRecCache);
     if (cachedData) {
+      incrementCounter("recsCacheHit");
       console.log(`Redis Cache Hit: Serving high-speed recommendations for user: ${userId}`);
       return res.json(JSON.parse(cachedData));
     }
+    incrementCounter("recsCacheMiss");
 
     console.log(`Redis Cache Miss: Fetching fresh data for user: ${userId}`);
 

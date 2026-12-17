@@ -1,0 +1,121 @@
+rolloutId: ""
+
+common:
+  preStopSleepSeconds: 5
+  terminationGracePeriodSeconds: 30
+
+credentials:
+  existingSecret: ""
+  mongoUri: "mongodb://mongo:27017/shopify?replicaSet=rs0&directConnection=true"
+  redisUrl: "redis://redis:6379"
+  jwtSecret: "store_kind_dev_jwt_secret_change_me"
+  postgresUser: "ledger"
+  postgresPassword: "ledger_pw"
+
+otel:
+  nodeDisabled: "true"
+  javaAgentEnabled: "false"
+  endpoint: "http://jaeger:4318"
+
+config:
+  NODE_ENV: "production"
+  PORT: "5000"
+  KAFKA_BROKERS: "kafka:29092"
+  KAFKA_BOOTSTRAP_SERVERS: "kafka:29092"
+  OUTBOX_ENABLED: "true"
+  OUTBOX_HEALTH_PORT: "8085"
+  OUTBOX_LEASE_MS: "30000"
+  OUTBOX_SEND_TIMEOUT_MS: "8000"
+  OUTBOX_BATCH_SIZE: "100"
+  OUTBOX_IDLE_SLEEP_MS: "300"
+  OUTBOX_MAX_ATTEMPTS: "5"
+  ORDER_CURRENCY: "INR"
+  LEDGER_DB_URL: "jdbc:postgresql://postgres:5432/ledger_db"
+  LEDGER_CONSUMER_GROUP: "ledger-service"
+
+infra:
+  enabled: true
+  persistence:
+    enabled: true
+    size: 1Gi
+  mongo:
+    image: mongo:7
+  redis:
+    image: redis:7-alpine
+  postgres:
+    image: postgres:16-alpine
+  kafka:
+    image: apache/kafka:3.8.0
+  topics:
+    - order.placed
+    - order.placed-retry-0
+    - order.placed-retry-1
+    - order.placed-retry-2
+    - order.placed-retry-3
+    - order.placed-retry-4
+    - order.placed-dlt
+    - bill.issued
+    - bill.issued-retry-0
+    - bill.issued-retry-1
+    - bill.issued-dlt
+
+services:
+  api:
+    enabled: true
+    name: store-api
+    image: { repository: store-api, tag: local, pullPolicy: IfNotPresent }
+    port: 5000
+    managementPort: 5000
+    replicas: 1
+    service: { type: NodePort, nodePort: 30050 }
+    livenessPath: /livez
+    readinessPath: /readyz
+    startupFailureThreshold: 24
+    secretEnv:
+      MONGO_URI: mongo-uri
+      REDIS_URL: redis-url
+      JWT_SECRET: jwt-secret
+    resources:
+      requests: { cpu: 200m, memory: 256Mi }
+      limits: { cpu: "1", memory: 512Mi }
+    hpa: { enabled: true, minReplicas: 1, maxReplicas: 4, cpuUtilization: 60 }
+
+  relay:
+    enabled: true
+    name: outbox-relay
+    image: { repository: outbox-relay, tag: local, pullPolicy: IfNotPresent }
+    port: 8085
+    managementPort: 8085
+    replicas: 1
+    service: { type: ClusterIP, nodePort: null }
+    livenessPath: /livez
+    readinessPath: /readyz
+    startupFailureThreshold: 24
+    secretEnv:
+      MONGO_URI: mongo-uri
+    resources:
+      requests: { cpu: 100m, memory: 192Mi }
+      limits: { cpu: 500m, memory: 384Mi }
+    hpa: { enabled: true, minReplicas: 1, maxReplicas: 3, cpuUtilization: 60 }
+
+  ledger:
+    enabled: true
+    name: ledger-service
+    image: { repository: ledger-service, tag: local, pullPolicy: IfNotPresent }
+    port: 8080
+    managementPort: 8081
+    replicas: 1
+    service: { type: NodePort, nodePort: 30090 }
+    livenessPath: /actuator/health/liveness
+    readinessPath: /actuator/health/readiness
+    startupFailureThreshold: 60
+    env:
+      SERVER_SHUTDOWN: graceful
+      SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE: 20s
+    secretEnv:
+      LEDGER_DB_USER: postgres-user
+      LEDGER_DB_PASSWORD: postgres-password
+    resources:
+      requests: { cpu: 400m, memory: 512Mi }
+      limits: { cpu: "2", memory: 1Gi }
+    hpa: { enabled: true, minReplicas: 1, maxReplicas: 3, cpuUtilization: 60 }

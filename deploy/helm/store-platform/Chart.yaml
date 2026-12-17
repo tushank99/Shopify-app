@@ -1,0 +1,6 @@
+apiVersion: v2
+name: store-platform
+description: Node.js API, lease-and-fencing outbox relay, Spring Boot ledger, MongoDB replica set, Redis, Postgres, and Kafka
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

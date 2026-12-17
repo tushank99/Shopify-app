@@ -65,7 +65,8 @@ if (String(process.env.OTEL_SDK_DISABLED).toLowerCase() === "true") {
             req.method === "OPTIONS" ||
             url === "/api/health" ||
             url === "/healthz" ||
-            url === "/livez"
+            url === "/livez" ||
+            url === "/readyz"
           );
         },
       }),

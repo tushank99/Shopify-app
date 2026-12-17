@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "store.configName" . }}
+  labels:
+    {{- include "store.labels" . | nindent 4 }}
+data:
+  {{- range $k, $v := .Values.config }}
+  {{ $k }}: {{ $v | quote }}
+  {{- end }}
+  OTEL_SDK_DISABLED: {{ .Values.otel.nodeDisabled | quote }}
+  OTEL_JAVAAGENT_ENABLED: {{ .Values.otel.javaAgentEnabled | quote }}
+  OTEL_EXPORTER_OTLP_ENDPOINT: {{ .Values.otel.endpoint | quote }}

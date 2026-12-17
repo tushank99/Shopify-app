@@ -4,7 +4,10 @@ import express from "express";
 import dotenv from "dotenv";
 import cookieParser from "cookie-parser";
 import cors from "cors";
+import mongoose from "mongoose";
 import connectDB from "./config/db.js";
+import redisClient from "./config/redis.js";
+import { isPerfMetricsEnabled, getPerfSnapshot, resetPerfMetrics } from "./utils/perfMetrics.js";
 import userRoutes from "./routes/userRoutes.js";
 import categoryRoutes from "./routes/categoryRoutes.js";
 import productRoutes from "./routes/productRoutes.js";
@@ -67,6 +70,49 @@ app.get("/api/health", (req, res) => {
   res.json({ status: "ok", message: "Server is running" });
 });
 
+if (isPerfMetricsEnabled()) {
+  app.get("/api/perf/snapshot", (req, res) => {
+    res.json(getPerfSnapshot());
+  });
+  app.post("/api/perf/reset", (req, res) => {
+    resetPerfMetrics();
+    res.json({ reset: true });
+  });
+}
+
+let isShuttingDown = false;
+
+app.get("/livez", (req, res) => {
+  if (isShuttingDown) {
+    return res.status(503).json({ status: "shutting_down" });
+  }
+  res.status(200).json({ status: "ok" });
+});
+
+app.get("/readyz", async (req, res) => {
+  if (isShuttingDown) {
+    return res.status(503).json({ status: "shutting_down", mongo: false, redis: false });
+  }
+  const mongoReady = mongoose.connection.readyState === 1;
+  let redisReady = false;
+  try {
+    const pong = await Promise.race([
+      redisClient.ping(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("redis ping timeout")), 1500)),
+    ]);
+    redisReady = pong === "PONG";
+  } catch {
+    redisReady = false;
+  }
+
+  const ready = mongoReady && redisReady;
+  res.status(ready ? 200 : 503).json({
+    status: ready ? "ready" : "not_ready",
+    mongo: mongoReady,
+    redis: redisReady,
+  });
+});
+
 app.use("/uploads", express.static(path.join(__dirname + "/uploads")));
 
 app.use("/api", notFound);
@@ -80,8 +126,26 @@ if (process.env.NODE_ENV === "production") {
   });
 }
 
-app.listen(port, "0.0.0.0", () => {
+const server = app.listen(port, "0.0.0.0", () => {
   console.log(`Node Backend listening on 0.0.0.0:${port}`);
 });
+
+const shutdown = async (signal) => {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
+  console.log(`[api] ${signal} received; closing HTTP server`);
+  const forceExit = setTimeout(() => process.exit(1), 15_000);
+  forceExit.unref();
+  server.close(async () => {
+    await Promise.allSettled([
+      redisClient.quit().catch(() => {}),
+      mongoose.disconnect().catch(() => {}),
+    ]);
+    process.exit(0);
+  });
+};
+
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));
 
 export default app;
