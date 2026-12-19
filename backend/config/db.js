@@ -20,7 +20,7 @@ const connectDB = async () => {
         serverSelectionTimeoutMS: 10_000,
       });
       attachMongoPoolMetrics(mongoose.connection.getClient());
-      console.log("Successfully connected to MongoDB 👍");
+      console.log("Successfully connected to MongoDB");
       return;
     } catch (error) {
       console.error(`MongoDB connection error: ${error.message}`);

@@ -1,7 +1,7 @@
 import { stockDecrementQueue } from "../queues/stockDecrementQueue.js";
 import { mlRecommendationQueue } from "../queues/mlRecommendationQueue.js";
 import { recommendationQueue } from "../queues/recommendationQueue.js";
-import { getOutboxStats, requeueFailed } from "../outbox/outboxStore.js"; // NEW
+import { getOutboxStats, requeueFailed } from "../outbox/outboxStore.js";
 
 const replayableQueues = [
   { name: "stock-decrement", queue: stockDecrementQueue },
@@ -49,7 +49,6 @@ export const retryFailedJobs = async (req, res) => {
   }
 };
 
-// NEW: GET /api/queues/outbox/stats
 export const outboxStats = async (req, res) => {
   try {
     const stats = await getOutboxStats();
@@ -63,7 +62,6 @@ export const outboxStats = async (req, res) => {
   }
 };
 
-// NEW: POST /api/queues/outbox/requeue-failed   body (optional): { "eventIds": ["..."] }
 export const requeueFailedOutbox = async (req, res) => {
   try {
     const eventIds = Array.isArray(req.body?.eventIds)

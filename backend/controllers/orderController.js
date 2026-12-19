@@ -6,7 +6,7 @@ import Product from "../models/productModel.js";
 import { stockDecrementQueue } from "../queues/stockDecrementQueue.js";
 import { mlRecommendationQueue } from "../queues/mlRecommendationQueue.js";
 import { redisClient, reserveStock } from "../config/redis.js";
-import { saveOrderWithOutbox } from "../outbox/orderOutbox.js"; // NEW
+import { saveOrderWithOutbox } from "../outbox/orderOutbox.js";
 import { startTimer, endTimer } from "../utils/perfMetrics.js";
 
 const OBJECT_ID_REGEX = /^[a-f\d]{24}$/i;
@@ -108,12 +108,11 @@ const createOrder = async (req, res) => {
     const mockPaymentId = "MOCK_PAYPAL_SANDBOX_ID_" + Math.random().toString(36).substring(2, 11);
     const userId = req.user._id.toString();
 
-    // NEW: trace context of the HTTP request, replayed later by the relay (no-op without an OTel SDK).
+    // Trace context of the HTTP request, replayed later by the relay (no-op without an OTel SDK).
     const traceCarrier = {};
     propagation.inject(context.active(), traceCarrier);
 
-    // NEW: generated ONCE, outside the callback. withTransaction may re-run the callback,
-    // but only one attempt commits, so one eventId <-> one committed order.
+    // Generated once outside the callback so a retried transaction cannot create two event IDs.
     const eventId = randomUUID();
 
     let createdOrder;
@@ -228,8 +227,7 @@ const createOrder = async (req, res) => {
       return res.status(404).json({ error: "One or more products not found in database" });
     }
 
-    // NEW: an event that cannot be represented faithfully (bad price precision, contract violation)
-    // aborts the whole transaction instead of silently writing a wrong ledger.
+    // An event that cannot be represented faithfully aborts the transaction instead of writing a wrong ledger.
     if (error.message.startsWith("OutboxPayloadInvalid")) {
       console.error("[CRITICAL] Order aborted, outbox payload invalid:", error.message);
       return res.status(500).json({ error: "Order could not be recorded. Please contact support." });

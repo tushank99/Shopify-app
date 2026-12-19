@@ -1,7 +1,7 @@
 import { Queue, Worker } from "bullmq";
 import axios from "axios";
 import Product from "../models/productModel.js";
-import redis, { createRedisConnection } from "../config/redis.js"; // 🟢 Import connection factory
+import redis, { createRedisConnection } from "../config/redis.js";
 
 export const recommendationQueue = new Queue("recommendation-updates", {
   connection: createRedisConnection(),

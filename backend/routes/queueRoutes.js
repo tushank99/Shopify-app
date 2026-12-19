@@ -6,7 +6,6 @@ const router = express.Router();
 
 router.route("/retry-failed").post(authenticate, authorizeAdmin, retryFailedJobs);
 
-// NEW: transactional-outbox administration
 router.route("/outbox/stats").get(authenticate, authorizeAdmin, outboxStats);
 router.route("/outbox/requeue-failed").post(authenticate, authorizeAdmin, requeueFailedOutbox);
 

@@ -23,10 +23,11 @@ into a <strong>Spring Boot + PostgreSQL ledger</strong>, with <strong>at-least-o
   <img src="https://img.shields.io/badge/React-61DAFB?style=for-the-badge&logo=react&logoColor=black" />
   <img src="https://img.shields.io/badge/MongoDB-47A248?style=for-the-badge&logo=mongodb&logoColor=white" />
   <img src="https://img.shields.io/badge/Redis-DC382D?style=for-the-badge&logo=redis&logoColor=white" />
-  <img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" />
+  <img src="https://img.shields.io/badge/Apache_Kafka-231F20?style=for-the-badge&logo=apachekafka&logoColor=white" />
+  <img src="https://img.shields.io/badge/Spring_Boot-6DB33F?style=for-the-badge&logo=springboot&logoColor=white" />
+  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" />
+  <img src="https://img.shields.io/badge/Kubernetes-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white" />
   <img src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" />
-  <img src="https://img.shields.io/badge/BullMQ-E34F26?style=for-the-badge&logo=redis&logoColor=white" />
-  <img src="https://img.shields.io/badge/Surprise_SVD-FF6F00?style=for-the-badge&logo=scikitlearn&logoColor=white" />
 </p>
 
 ---
@@ -242,28 +243,19 @@ Run with `node scripts/drills/drills.mjs all`. Each drill checks deltas against 
 | 8 | Postgres outage of 20 s (inside the retry window) | Retries absorb it, 0 DLT records, every order ledgered |
 | 8b | Postgres outage of 100 s (beyond the retry window) | Events reach the DLT, the redrive restores every ledger row, 0 `FAILED` rows |
 
-> **Note on diagrams:** The architecture diagrams below show the *target vision* for this platform's evolution. Components such as Two-Tower Neural Networks, MLflow Model Registry, and Vector DB retrieval are shown for direction and are **not part of the current codebase**. Everything documented in the phases above reflects actual working code.
-
----
-
 ## System Architecture
 
 ### End-to-End Data Flow
 
-The system is composed of three independently deployable services connected via Redis-backed message queues:
+The platform runs across four primary runtime paths:
+1. **React Storefront (`frontend/`)** → Talks only to the Node.js API (`/api/*`).
+2. **Node.js API & BullMQ Workers (`backend/`)** → Handles auth (JWT cookies), product search (`$text` index), Redis stock reservation + sliding-window rate limiting, and commits orders + outbox events in one MongoDB transaction (`writeConcern: majority`), while off-loading stock sync and ML matrix updates to BullMQ.
+3. **Outbox Relay → Kafka → Spring Boot Ledger (`backend/workers/outboxRelay.js`, `ledger-service/`)** → A standalone lease-and-fencing relay publishes `order.placed` events to Kafka; the Spring Boot service validates against `contracts/order.placed.v1.schema.json` and writes idempotently into PostgreSQL (with `retry-0..4`, DLT, and `scripts/dlt-redrive.mjs`).
+4. **Python FastAPI ML Sidecar (`ml-backend/`)** → Trains and serves SVD personalized recommendations cached in Redis for 24 hours.
 
 <p align="center">
   <img src="docs/system-architecture-flow.png" alt="End-to-End System Architecture" width="400" />
 </p>
-
-**How a request flows through the system:**
-
-1. **React Frontend** → Makes API calls to a single HTTPS endpoint
-2. **Node.js API Gateway** → Authenticates via JWT cookies, routes to internal controllers, returns transactional data (products, orders) directly from MongoDB
-3. **Async Event Dispatch** → On checkout or review submission, the controller drops a job payload into a BullMQ queue and returns `201` to the shopper immediately
-4. **BullMQ Worker** → Picks up the job from Redis, sends interaction data to the Python service, and hot-swaps the user's Redis recommendation cache
-5. **Python FastAPI Sidecar** → Maintains the SVD model in memory, accepts matrix update events, runs periodic retraining via APScheduler, and serves real-time recommendation predictions
-6. **Redis Cache** → Serves recommendation data at sub-millisecond latency on cache hits, bypassing both MongoDB and the Python service entirely
 
 ### Offline Pipeline vs. Online Serving
 
@@ -271,11 +263,10 @@ The system is composed of three independently deployable services connected via 
   <img src="docs/offline-online-pipeline.png" alt="Offline vs Online Pipeline" width="90%" />
 </p>
 
-| Pipeline | What Happens | Implemented |
-|----------|-------------|-------------|
-| **Online Serving** | `Request → API Gateway → Redis Cache Hit? → (Yes) Return instantly / (No) → FastAPI Inference → SVD Prediction → Rank & Filter → Save to Redis → Return` |  Fully implemented |
-| **Offline Pipeline** | `User Interactions → Data Engineering (MongoDB Aggregation) → SVD Model Training → Store in Memory → Scheduled Retraining via APScheduler` | SVD training & scheduled retraining implemented |
-| **Future Offline** | `Two-Tower Deep Model → Model Evaluation (Recall@K, NDCG) → MLflow Model Registry` |  Planned |
+| Pipeline | What Happens | Status |
+|----------|-------------|--------|
+| **Online Serving** | `Request → API Gateway → Redis Cache Hit? → (Yes) Return instantly / (No) → FastAPI Inference → SVD Prediction → Rank & Filter → Save to Redis (24h TTL) → Return` | Implemented |
+| **Offline Pipeline** | `User Interactions → MongoDB Aggregation → SVD Model Training → In-Memory Model → Scheduled Retraining (APScheduler)` | Implemented |
 
 ---
 
@@ -526,12 +517,15 @@ const stockWorker = new Worker("stock-decrement", async (job) => {
 │   └── ci.yml                    # CI: Node outbox tests + Java ledger tests in parallel
 │
 ├── backend/
+│   ├── Dockerfile.api            # Production image for the Node.js API (non-root, OTel preload)
+│   ├── Dockerfile.relay          # Production image for the standalone outbox relay
 │   ├── __tests__/
 │   │   ├── outbox.test.js        # Claim, lease, fencing, failure handling, atomic order + outbox, contract
-│   │   └── outboxConfig.test.js  # Outbox on/off gate (pure unit tests)
+│   │   ├── outboxConfig.test.js  # Outbox on/off gate (pure unit tests)
+│   │   └── rateLimiterAndIndex.test.js # Sliding-window same-ms test + product index registration
 │   ├── config/
-│   │   ├── db.js                 # MongoDB connection with reconnection guard
-│   │   └── redis.js              # Redis factory + Lua stock-reservation script
+│   │   ├── db.js                 # MongoDB connection with production startup retry + pool metrics hook
+│   │   └── redis.js              # Redis factory + Lua stock-reservation with NOSCRIPT recovery
 │   ├── controllers/
 │   │   ├── productController.js  # CRUD + text search + recommendations + mutex lock + explain query
 │   │   ├── orderController.js    # Stock reservation → order + outbox transaction → BullMQ jobs
@@ -574,12 +568,13 @@ const stockWorker = new Worker("stock-decrement", async (job) => {
 │   │   ├── fixProductImages.js   # Bulk image URL migration utility
 │   │   └── migrateImages.js      # Cloudinary migration script
 │   ├── utils/
-│   │   └── createToken.js        # JWT token generator + HTTP-only cookie setter
+│   │   ├── createToken.js        # JWT token generator + HTTP-only cookie setter
+│   │   └── perfMetrics.js        # Opt-in (PERF_METRICS=true) phase timers & Mongo pool stats
 │   ├── workers/
-│   │   └── outboxRelay.js        # Standalone relay: outbox → Kafka, /healthz on :8085
+│   │   └── outboxRelay.js        # Standalone relay: outbox → Kafka, /livez + /readyz + /healthz on :8085
 │   ├── otel.js                   # OpenTelemetry bootstrap (ESM loader hook) for API + relay
 │   ├── seeder.js                 # Database seeder: 50+ products, 20 users, review generation
-│   └── index.js                  # Express app: CORS, routes, health checks, static serving
+│   └── index.js                  # Express app: CORS, routes, /livez, /readyz, /api/health, static serving
 │
 ├── contracts/
 │   └── order.placed.v1.schema.json   # Shared event contract (Node producer + Java consumer)
@@ -634,11 +629,26 @@ const stockWorker = new Worker("stock-decrement", async (job) => {
 │       │   └── Auth/             # Login & registration forms
 │       └── components/           # Shared: Header, Loader, Modal, PrivateRoute, ProgressSteps
 │
+├── deploy/
+│   └── helm/
+│       ├── store-platform/       # Helm chart: store-api, outbox-relay, ledger-service, Mongo rs0, Redis, Postgres, Kafka
+│       ├── erp-platform/         # Helm chart for the ERP + ledger services
+│       ├── kind-store-config.yaml
+│       └── scripts/              # k8s-store-demo.sh, k8s-store-verify.mjs, k8s-store-chaos-check.mjs
+│
 ├── benchmark/
 │   ├── drill-seed.js             # Seeds drill users + JWTs + a high-stock product
 │   ├── k6-drill-orders.js        # k6: exact N orders over M users, writes counts for the drills
-│   ├── k6-final-test.js          # k6: ramping stress test with p95 latency threshold
+│   ├── k6-checkout-stage.js      # k6: single-stage checkout load test (used by load-progression.mjs)
+│   ├── k6-final-test.js          # k6: ramping checkout stress test (Cookie JWT auth)
+│   ├── k6-search-benchmark.js    # k6: product search + 24h recommendations cache load test
+│   ├── load-progression.mjs      # Controlled 50 -> 1000 VU progression + rate-limiter check + telemetry
+│   ├── search-benchmark.mjs      # Isolated MongoDB $regex vs weighted $text index benchmark
 │   └── seed-users.js             # Signs JWTs for seeded users (load-test auth data)
+│
+├── dlt-inspector/                # Go service for inspecting and replaying Kafka DLT messages
+├── erp-app/                      # Spring Boot + MySQL ERP order-to-cash, inventory & purchasing
+├── metering-service/             # Smart-meter ingestion & billing pipeline
 │
 ├── scripts/
 │   ├── drills/drills.mjs         # 9 automated failure drills with a PASS/FAIL report
@@ -766,65 +776,34 @@ The runner starts and stops its own relays, so stop any relay you started in ste
 
 ---
 
+### 9. Deploy to Kubernetes (`kind` + Helm)
+
+Requires `docker`, `kind`, `helm`, `kubectl`, and `node`.
+
+```bash
+# Builds store-api, outbox-relay, and ledger-service images, deploys store-platform
+# (ConfigMap, Secret, probes, HPAs, Mongo rs0, Redis, Postgres, Kafka), and verifies end-to-end
+bash deploy/helm/scripts/k8s-store-demo.sh
+
+# Optional: verify pod deletion recovery and Kafka outage -> recovery
+node deploy/helm/scripts/k8s-store-chaos-check.mjs
+```
+
+### 10. Verified Benchmarks & Load Findings
+
+- **Isolated MongoDB search (`benchmark/search-benchmark.mjs`, 20,000 products, 60 queries):** `$regex` averaged `100.17 ms` (`20,000` docs examined) vs weighted `$text` index at `8.57 ms` (`20` docs examined) — **91.4% average query-latency reduction** locally.
+- **Controlled checkout load progression (`benchmark/load-progression.mjs`, single local Node API + Docker infra):** Throughput saturates at **~48–49 checkouts/sec** by `100 VUs` (`p95 = 2,261 ms`), hits 100% MongoDB connection-pool saturation (`100` connections, `waitQueue = 153`) at `250 VUs`, and begins timing out/dropping connections at `500 VUs` (`1,299` transport errors, `waitQueue = 396`) due to multi-document checkout + stock-decrement transactions on a single hot product and single-process Node event-loop contention (`87–93%` CPU).
+- **Rate limiter verification:** With `2` users at `20 VUs`, `rateLimiter(50, 10)` allowed `100` checkouts (`201`) and blocked `601` (`429`).
+
+---
+
 ## Environment Variables
 
-Create a `.env` file in the project root:
+Copy `.env.example` to `.env` in the project root and replace placeholders before running or deploying:
 
-```env
-# Server
-PORT=5000
-NODE_ENV=development
-
-# MongoDB — local replica set from docker-compose.infra.yml (transactions need a replica set)
-MONGO_URI=mongodb://127.0.0.1:27017/shopify?directConnection=true
-# MongoDB — Atlas
-# MONGO_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/<dbname>
-
-# Authentication
-JWT_SECRET=your_jwt_secret_key
-
-# PayPal (Sandbox)
-PAYPAL_CLIENT_ID=your_paypal_client_id
-
-# Cloudinary (Image CDN)
-CLOUDINARY_CLOUD_NAME=your_cloud_name
-CLOUDINARY_API_KEY=your_api_key
-CLOUDINARY_API_SECRET=your_api_secret
-
-# Redis — Local Development
-REDIS_HOST=127.0.0.1
-REDIS_PORT=6379
-# Host port for the compose Redis, if 6379 is already taken
-# REDIS_HOST_PORT=6379
-
-# Redis — Production (Upstash)
-# REDIS_URL=rediss://default:password@endpoint.upstash.io:6379
-
-# Python ML Service URL (for BullMQ workers)
-# ML_SERVICE_URL=http://127.0.0.1:8000
-
-# Frontend URL (for CORS)
-# FRONTEND_URL=https://your-frontend.vercel.app
-
-# Kafka + outbox (the outbox is written only when KAFKA_BROKERS is set)
-KAFKA_BROKERS=localhost:9092
-# OUTBOX_ENABLED=true
-# OUTBOX_LEASE_MS=30000          # claim lease
-# OUTBOX_SEND_TIMEOUT_MS=8000    # must satisfy sendTimeout * 3 <= lease
-# OUTBOX_BATCH_SIZE=100
-# OUTBOX_IDLE_SLEEP_MS=300
-# OUTBOX_MAX_ATTEMPTS=5          # only unknown errors count; broker outages never do
-# OUTBOX_HEALTH_PORT=8085
-
-# Ledger database (used by docker-compose.infra.yml)
-# LEDGER_DB_USER=ledger
-# LEDGER_DB_PASSWORD=ledger_pw
-
-# OpenTelemetry
-# OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
-# OTEL_SDK_DISABLED=false
-# LEDGER_OTEL_ENABLED=true       # Java agent switch in compose
-```
+- **Secrets & API keys:** `MONGO_URI` (replica set required), `JWT_SECRET`, `PAYPAL_CLIENT_ID`, `CLOUDINARY_*` (required in cloud deployments so uploads persist), `LEDGER_DB_USER`, `LEDGER_DB_PASSWORD`.
+- **Replace `localhost`/`127.0.0.1` in production:** `REDIS_URL` (e.g. `rediss://...`), `KAFKA_BROKERS`, `FRONTEND_URL` (CORS origin), `ML_SERVICE_URL`, `LEDGER_DB_URL`, `OTEL_EXPORTER_OTLP_ENDPOINT` (or `OTEL_SDK_DISABLED=true`).
+- **Currency:** `ORDER_CURRENCY=INR` (must be a 3-letter ISO code matching `contracts/order.placed.v1.schema.json`).
 
 The full relay and tracing tables are in [docs/OUTBOX_KAFKA.md §2](docs/OUTBOX_KAFKA.md#2-configuration).
 

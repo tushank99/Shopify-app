@@ -24,6 +24,7 @@ __pycache__/
 benchmark/drill_data.json
 benchmark/drill-result.json
 benchmark/k6_json_data.json
+benchmark/stage-*.json
 
 # Runtime
 uploads/
